@@ -53,6 +53,11 @@ fun MerchantSheet(s: State, id: String, onDismiss: () -> Unit) {
     LaunchedEffect(id) { if (Merchants.met(s, m)) c.game.talk(id) }
     val step = Merchants.step(s, m)
     val friend = Merchants.friend(s, m)
+    val sworn = Merchants.sworn(s, m)
+    // the chapter in hand: the four requests to friendship, then the four to the vow
+    val second = friend
+    val chapter = if (second) m.trials else m.steps
+    val at = if (second) step - m.steps.size else step
     Sheet(onDismiss) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Pic(m.pic, Modifier.size(96.dp))
@@ -61,7 +66,7 @@ fun MerchantSheet(s: State, id: String, onDismiss: () -> Unit) {
                 Text(m.name, style = T.title)
                 Text(m.role.replaceFirstChar { it.uppercase() } + " · " + m.kind.title.lowercase(), style = T.small)
                 Spacer(Modifier.height(6.dp))
-                Text("«" + (if (friend) m.bye else m.hello) + "»", style = T.body.copy(fontStyle = FontStyle.Italic))
+                Text("«" + (if (sworn) m.vow else if (friend) m.bye else m.hello) + "»", style = T.body.copy(fontStyle = FontStyle.Italic))
             }
         }
         Ornament()
@@ -71,19 +76,29 @@ fun MerchantSheet(s: State, id: String, onDismiss: () -> Unit) {
         }
         // the chain: four lozenges, done ones filled
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            m.steps.indices.forEach { i ->
-                Box(Modifier.size(14.dp).clip(RoundedCornerShape(3.dp)).background(if (i < step) C.gold else C.line))
+            chapter.indices.forEach { i ->
+                Box(Modifier.size(14.dp).clip(RoundedCornerShape(3.dp)).background(if (i < at) C.gold else C.line))
             }
             Spacer(Modifier.width(6.dp))
-            Text(if (friend) tr("друг", "a friend") else tr("просьба ${step + 1} из ${m.steps.size}", "request ${step + 1} of ${m.steps.size}"), style = T.smallB)
+            Text(when {
+                sworn -> tr("побратим", "a sworn friend")
+                second -> tr("друг · испытание ${at + 1} из ${chapter.size}", "a friend · trial ${at + 1} of ${chapter.size}")
+                else -> tr("просьба ${step + 1} из ${m.steps.size}", "request ${step + 1} of ${m.steps.size}")
+            }, style = T.smallB)
         }
         Spacer(Modifier.height(10.dp))
-        if (friend) {
-            Text(tr("Теперь в кварталах вида «${m.kind.ru}» для вас лишний товар каждого вида и цена на 10% ниже.",
-                "Now «${m.kind.en}» quarters keep one more of each good for you, 10% cheaper."), style = T.body)
+        if (friend) Text(tr("В кварталах вида «${m.kind.ru}» для вас лишний товар каждого вида и цена на 10% ниже.",
+            "«${m.kind.en}» quarters keep one more of each good for you, 10% cheaper."), style = T.body)
+        if (sworn) {
+            Text(tr("Побратим: товары кварталов «${m.kind.ru}» продаются на 10% дороже везде.",
+                "Sworn friend: goods of «${m.kind.en}» quarters sell 10% dearer everywhere."), style = T.body.copy(color = C.ok), modifier = Modifier.padding(top = 6.dp))
             return@Sheet
         }
-        val st = m.steps[step]
+        if (second) {
+            Text(tr("Вторая глава: четыре испытания дружбы. В конце – побратимство: товары этого вида будут продаваться на 10% дороже везде.",
+                "The second chapter: four trials of friendship. At the end you become sworn friends: goods of this kind will sell 10% dearer everywhere."), style = T.small, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+        }
+        val st = Merchants.current(s, m) ?: return@Sheet
         val (a, b) = Merchants.progress(s, m)
         Text(st.text, style = T.bodyB)
         Spacer(Modifier.height(8.dp))
@@ -95,7 +110,7 @@ fun MerchantSheet(s: State, id: String, onDismiss: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Meter(a.toFloat() / b)
         Text("${minOf(a, b)} / $b · " + tr("награда ${st.gold} монет и ${st.renown} славы", "reward ${st.gold} coins and ${st.renown} renown") +
-            if (step == m.steps.lastIndex) tr(" + диковина", " + a curio") else "", style = T.small)
+            (if (step == m.steps.lastIndex) tr(" + диковина", " + a curio") else if (step == m.chain.lastIndex) tr(" + побратимство", " + the vow") else ""), style = T.small)
         Spacer(Modifier.height(12.dp))
         Btn(if (a >= b) tr("Отдать заказ", "Hand it over") else tr("Принято – в путь", "Got it – off I go"), Modifier.fillMaxWidth(), enabled = true) {
             if (a >= b) scope.launch { c.game.claimMerchant(id) } else onDismiss()
@@ -113,8 +128,9 @@ fun MerchantsSheet(s: State, onOpen: (String) -> Unit, onDismiss: () -> Unit) {
             val met = Merchants.met(s, m)
             GoodRow(m.pic, if (met) m.name + " · " + m.role else "?", when {
                 !met -> tr("ждёт в квартале вида «${m.kind.ru}»", "waits in a «${m.kind.en}» quarter")
-                Merchants.friend(s, m) -> tr("друг – скидка в его кварталах", "a friend – discounts in their quarters")
+                Merchants.sworn(s, m) -> tr("побратим – товары этого вида дороже везде", "a sworn friend – goods of this kind sell dearer everywhere")
                 Merchants.ready(s, m) -> tr("заказ готов – отдайте!", "the order is ready – hand it over!")
+                Merchants.friend(s, m) -> tr("друг · испытание ${Merchants.step(s, m) - m.steps.size + 1} из ${m.trials.size}", "a friend · trial ${Merchants.step(s, m) - m.steps.size + 1} of ${m.trials.size}")
                 else -> tr("просьба ${Merchants.step(s, m) + 1} из ${m.steps.size}", "request ${Merchants.step(s, m) + 1} of ${m.steps.size}")
             }, Modifier.clickable { onOpen(m.id) }) {
                 if (Merchants.ready(s, m)) Text("!", style = T.title.copy(color = C.acc))

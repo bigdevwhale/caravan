@@ -29,6 +29,7 @@ CIDS = [c for c, _ in CURIOS]
 SPRITES = [  # sheet, names, prefix, cols, rows, max px
     ("goods_a", GOODS_A, "good", 4, 3, 220), ("goods_b", GOODS_B, "good", 4, 3, 220), ("rare", RARE, "rare", 3, 2, 220),
     ("icons", ICONS, "ic", 4, 3, 140), ("crests", CRESTS, "crest", 3, 3, 260), ("buildings", BUILDINGS, "bld", 3, 2, 300),
+    ("buildings_b", ["bazaar", "changer", "arch", "observatory"], "bld", 2, 2, 300),
     ("rides", RIDES, "ride", 3, 2, 360), ("tabs", ["gate", "map", "ledger", "guild"], "tab", 4, 1, 160),
     ("house_parts", ["hall", "tower", "pavilion", "storeroom", "shed", "garden", "fountain", "gate", "treasury", "banner", "site", "chest"], "hp", 4, 3, 520),
     ("tab_house", ["house", "build"], "tab", 2, 1, 160),

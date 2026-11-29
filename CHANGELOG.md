@@ -6,6 +6,20 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.4.0] - 2026-11-29
+
+### Added
+- **Ranks above the merchant prince.** Caravan master (7 000), Merchant vizier (12 000), Keeper of the Silk Road (20 000), Lord of the bazaars (32 000) and Legend of the caravans (50 000). Each comes with a gift of coins from the guild (600–3 500), once, and a lasting privilege: more places in the pack, dearer sales, one more rumour a day. The guild card shows what the next rank brings and the privileges already held.
+- **Roads past the Silk road.** A route of 60 trips becomes a Royal road (+5 renown and +10 coins for every trip on it), of 100 a Legendary way (+15 and +25).
+- **Four buildings for the great roads.** On a Royal road: a covered bazaar (+15% to sale prices at both ends, 5 000) and a moneychanger (+20 coins a trip, 6 000). On a Legendary way: a triumphal arch (+30 renown a trip, 9 000) and an observatory (+4 places in the pack, 12 000).
+- **The merchants' second chapter.** A merchant who is already a friend has four harder trials: bigger deliveries, rides of 10–12 km, 600–800 coins of profit, five of their goods sold. The last makes them a sworn friend, and goods of their kind sell 10% dearer everywhere. The guild's merchants tile counts sworn friends.
+
+<!-- tg
+Звания выше торгового князя: караван-баши, купеческий визирь, хранитель Шёлкового пути, повелитель базаров и легенда караванов – с подарками от гильдии и привилегиями
+Пути растут дальше Шёлкового: Царский тракт и Легендарный путь, на них – крытый базар, меняльная лавка, триумфальная арка и обсерватория
+У купцов-друзей вторая глава: четыре испытания, а в конце – побратимство и товары их вида дороже везде
+-->
+
 ## [1.3.1] - 2026-11-26
 
 ### Fixed

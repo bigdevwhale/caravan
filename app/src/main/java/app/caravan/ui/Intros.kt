@@ -95,7 +95,7 @@ fun introFor(tab: Int, over: Over?, trip: Boolean): Intro? = when (over) {
         3 -> Intro("i.ledger", "ic_ledger", tr("Гроссбух", "The ledger"), listOf(
             "ic_ledger" to tr("Итоги вверху и по странице на каждую поездку. Тапните – подробности и сделки.", "Totals at the top and a page per trip. Tap for details and deals.")))
         else -> Intro("i.guild", "ic_seal", tr("Гильдия", "The guild"), listOf(
-            "ic_seal" to tr("Слава поднимает звание: от разносчика до торгового князя.", "Renown raises your rank: from pedlar to merchant prince."),
+            "ic_seal" to tr("Слава поднимает звание: от разносчика до легенды караванов. Высокие звания дают подарки и привилегии.", "Renown raises your rank: from pedlar to legend of the caravans. High ranks bring gifts and privileges."),
             "ic_scroll" to tr("Поручения и слухи – здесь же.", "Orders and rumours are here too."),
             "bld_stall" to tr("Торговые пути: тапните путь, чтобы строить на нём лавки, колодцы, склады.", "Trade routes: tap one to build stalls, wells, warehouses on it.")))
     }

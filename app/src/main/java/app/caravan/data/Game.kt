@@ -135,6 +135,12 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             news.tryEmit(News(tr("Все 60 диковин собраны! Вы – ${Curios.keeper}: +${Curios.ALL_GOLD} монет и +${Curios.ALL_RENOWN} славы",
                 "All 60 curios found! You are the ${Curios.keeper}: +${Curios.ALL_GOLD} coins and +${Curios.ALL_RENOWN} renown")))
         }
+        // a rank above the merchant prince: the guild's gift, once
+        for (r in Guild.ranks) if (r.gift > 0 && s.renown >= r.at && "rank:${r.at}" !in s.told) {
+            s = s.copy(gold = s.gold + r.gift, told = s.told + "rank:${r.at}")
+            news.tryEmit(News(tr("Новое звание – «${r.ru}»! Гильдия дарит ${r.gift} монет, а звание даёт: ${r.perkRu}",
+                "A new rank – «${r.en}»! The guild gives ${r.gift} coins, and the rank brings: ${r.perkEn}")))
+        }
         if (!Tutorial.finished(s) && s.onboarded) {
             val (next, paid) = Tutorial.advance(s)
             if (next.tut != s.tut) news.tryEmit(News(if (Tutorial.finished(next)) tr("Первые шаги пройдены – теперь вы настоящий купец!", "First steps done – you're a real merchant now!")
@@ -467,12 +473,15 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             }
             // the route between where it began and where it ended
             var routes = s.routes
+            var roadGold = 0
             if (t.from.isNotEmpty() && t.to.isNotEmpty() && t.from != t.to) {
                 val key = Route.key(t.from, t.to)
                 val r = routes[key] ?: Route(minOf(t.from, t.to), maxOf(t.from, t.to))
                 val r2 = r.copy(trips = r.trips + 1)
                 if (Guild.level(r2) > Guild.level(r) || r.trips == 0) renown += 5
                 if ("fountain" in r.built) renown += 10
+                // the great roads past the silk road pay their own toll of fame and coin
+                renown += Guild.tripRenown(r2); roadGold = Guild.tripGold(r2)
                 routes = routes + (key to r2)
             }
             renown += passed.size * 2 + (t.km / 3).toInt().coerceAtMost(20)
@@ -484,7 +493,7 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             done = t
             val keep = t.km >= 0.3 || t.quarters.distinct().size > 1
             s.copy(trip = null, trips = if (keep) (listOf(t) + s.trips).take(400) else s.trips, routes = routes,
-                renown = s.renown + renown, nightUntil = maxOf(s.nightUntil, if (keep) night else 0))
+                renown = s.renown + renown, gold = s.gold + roadGold, nightUntil = maxOf(s.nightUntil, if (keep) night else 0))
         }
         val t = done
         if (t != null && (t.km >= 0.3 || t.quarters.distinct().size > 1)) finished.value = t
@@ -658,19 +667,20 @@ class Game(private val app: Context, val scope: CoroutineScope) {
     // ---------- merchants ----------
 
     /** Talking to a merchant takes their current request (once). */
-    fun talk(id: String) = write { s -> if (s.mSince[id] != null || Merchants.byId[id]?.let { Merchants.friend(s, it) } != false) s else s.copy(mSince = s.mSince + (id to System.currentTimeMillis())) }
+    fun talk(id: String) = write { s -> if (s.mSince[id] != null || Merchants.byId[id]?.let { Merchants.sworn(s, it) } != false) s else s.copy(mSince = s.mSince + (id to System.currentTimeMillis())) }
 
     suspend fun claimMerchant(id: String): Boolean {
         var ok = false
         edit { s ->
             val m = Merchants.byId[id] ?: return@edit s
             if (!Merchants.ready(s, m)) return@edit s
-            val st = m.steps[Merchants.step(s, m)]
+            val st = Merchants.current(s, m) ?: return@edit s
             ok = true
             val next = Merchants.step(s, m) + 1
-            val last = next >= m.steps.size
+            // the end of a chapter: friendship, then the vow (the second chapter starts at the next talk)
+            val last = next == m.steps.size || next >= m.chain.size
             // the last request also gives a curio of their kind, if one is left to find
-            val gift = if (last) Curios.of(m.kind.id).firstOrNull { it.id !in s.curios } else null
+            val gift = if (next == m.steps.size) Curios.of(m.kind.id).firstOrNull { it.id !in s.curios } else null
             s.copy(gold = s.gold + st.gold, renown = s.renown + st.renown, mStep = s.mStep + (id to next),
                 mSince = if (last) s.mSince - id else s.mSince + (id to System.currentTimeMillis()),
                 curios = if (gift != null) s.curios + gift.id else s.curios)

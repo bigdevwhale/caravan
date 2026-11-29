@@ -68,6 +68,11 @@ BUILDINGS = [
     "a small market stall with a striped awning and a counter", "a stone well with a little tiled roof", "a two-storey caravanserai inn with arches and a courtyard gate",
     "a slender watchtower with a lantern on top", "a domed warehouse with big wooden doors", "a tiled fountain with a basin and a jet of water",
 ]
+# Buildings of the great roads (Royal road, Legendary way), after the first six.
+BUILDINGS_B = [
+    "a covered bazaar: a long arcade with a row of small turquoise domes and open arches", "a moneychanger's booth with a brass scale, coin chests and a little tiled roof",
+    "a grand triumphal arch with turquoise tiles, gold trim and a crest (no letters)", "a round observatory tower with a dome and a brass telescope",
+]
 # Carriages: the player's own transport, enchanted and self-moving (no animals pulling).
 RIDES = [
     "a small self-moving enchanted covered cart with a striped canopy and lanterns, no animal pulling it (the player's car)",
@@ -106,6 +111,7 @@ JOBS = {
     "icons": sheet("small interface icons", 4, 3, ICONS),
     "crests": sheet("heraldic crests of city quarters, each a single shield", 3, 3, CRESTS),
     "buildings": sheet("small buildings seen from the front, each standing alone on a little patch of ground", 3, 2, BUILDINGS),
+    "buildings_b": sheet("small buildings seen from the front, each standing alone on a little patch of ground", 2, 2, BUILDINGS_B),
     "rides": sheet("vehicles seen from the side, each facing right", 3, 2, RIDES),
     "tabs": sheet("navigation icons for the bottom menu of a fantasy city-trading app, bold simple silhouettes that read well at small size", 4, 1, [
         "a tiled bazaar gate arch with an open wooden door and a small striped awning",

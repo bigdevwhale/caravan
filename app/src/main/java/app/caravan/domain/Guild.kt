@@ -6,7 +6,14 @@ import app.caravan.data.Trip
 
 /** The merchants' guild: ranks for renown, routes that grow with use, buildings bought on them. */
 object Guild {
-    class Rank(val at: Int, val ru: String, val en: String) { val title get() = tr(ru, en) }
+    /**
+     * A rank. The ones above the merchant prince also come with the guild's [gift] of coins, once, and a lasting
+     * privilege ([perkRu]/[perkEn]) that [slots], [sale] and [rumours] read off the renown.
+     */
+    class Rank(val at: Int, val ru: String, val en: String, val gift: Int = 0, val perkRu: String = "", val perkEn: String = "") {
+        val title get() = tr(ru, en)
+        val perk get() = tr(perkRu, perkEn)
+    }
 
     val ranks = listOf(
         Rank(0, "Разносчик", "Pedlar"),
@@ -16,7 +23,16 @@ object Guild {
         Rank(1000, "Купец первой гильдии", "Merchant of the first guild"),
         Rank(2000, "Именитый купец", "Eminent merchant"),
         Rank(4000, "Торговый князь", "Merchant prince"),
+        Rank(7000, "Караван-баши", "Caravan master", 600, "+2 места во вьюке", "+2 places in the pack"),
+        Rank(12000, "Купеческий визирь", "Merchant vizier", 1000, "+5% ко всем продажам", "+5% to every sale"),
+        Rank(20000, "Хранитель Шёлкового пути", "Keeper of the Silk Road", 1500, "ещё один слух каждый день", "one more rumour every day"),
+        Rank(32000, "Повелитель базаров", "Lord of the bazaars", 2200, "+3 места во вьюке", "+3 places in the pack"),
+        Rank(50000, "Легенда караванов", "Legend of the caravans", 3500, "+10% ко всем продажам", "+10% to every sale"),
     )
+
+    fun slots(s: State) = (if (s.renown >= 7000) 2 else 0) + (if (s.renown >= 32000) 3 else 0)
+    fun sale(s: State) = 1.0 + (if (s.renown >= 12000) 0.05 else 0.0) + (if (s.renown >= 50000) 0.10 else 0.0)
+    fun rumours(s: State) = if (s.renown >= 20000) 1 else 0
 
     fun rank(renown: Int) = ranks.last { renown >= it.at }
     fun next(renown: Int) = ranks.firstOrNull { it.at > renown }
@@ -26,7 +42,12 @@ object Guild {
     val levels = listOf(
         Level(1, "Тропа", "Track"), Level(3, "Дорога", "Road"), Level(7, "Торговый путь", "Trade route"),
         Level(15, "Большой тракт", "High road"), Level(30, "Шёлковый путь", "Silk road"),
+        Level(60, "Царский тракт", "Royal road"), Level(100, "Легендарный путь", "Legendary way"),
     )
+
+    /** What a trip on a royal road (+5 renown, +10 coins) or a legendary way (+15, +25) brings on top, with its arch and moneychanger. */
+    fun tripRenown(r: Route) = when (level(r)) { 5 -> 5; 6 -> 15; else -> 0 } + (if ("arch" in r.built) 30 else 0)
+    fun tripGold(r: Route) = when (level(r)) { 5 -> 10; 6 -> 25; else -> 0 } + (if ("changer" in r.built) 20 else 0)
 
     fun level(r: Route) = levels.indexOfLast { r.trips >= it.at }.coerceAtLeast(0)
 
@@ -43,15 +64,21 @@ object Guild {
         Building("tower", 2, 1200, "Сторожевая башня", "Watchtower", "поездка по пути открывает ночной рынок", "a trip on it opens the night market"),
         Building("warehouse", 3, 1800, "Склад", "Warehouse", "+3 места во вьюке", "+3 places in the pack"),
         Building("fountain", 3, 2600, "Фонтан", "Fountain", "+10 славы за каждую поездку по пути", "+10 renown for every trip on it"),
+        // the great roads' own (1.4)
+        Building("bazaar", 5, 5000, "Крытый базар", "Covered bazaar", "+15% к ценам продажи на обоих концах", "+15% to sale prices at both ends"),
+        Building("changer", 5, 6000, "Меняльная лавка", "Moneychanger", "+20 монет за каждую поездку по пути", "+20 coins for every trip on it"),
+        Building("arch", 6, 9000, "Триумфальная арка", "Triumphal arch", "+30 славы за каждую поездку по пути", "+30 renown for every trip on it"),
+        Building("observatory", 6, 12000, "Обсерватория", "Observatory", "+4 места во вьюке", "+4 places in the pack"),
     )
     val byId = buildings.associateBy { it.id }
 
     private fun built(s: State, id: String) = s.routes.values.filter { id in it.built }
 
-    fun extraSlots(s: State) = built(s, "warehouse").size * 3
+    fun extraSlots(s: State) = built(s, "warehouse").size * 3 + built(s, "observatory").size * 4
     fun inns(s: State) = built(s, "inn").size
-    fun stallAt(s: State, q: String) = built(s, "stall").any { it.a == q || it.b == q }
-    fun priceBonus(s: State, q: String) = if (built(s, "well").any { it.a == q || it.b == q }) 1.08 else 1.0
+    fun stallAt(s: State, q: String) = near(s, "stall", q)
+    private fun near(s: State, id: String, q: String) = built(s, id).any { it.a == q || it.b == q }
+    fun priceBonus(s: State, q: String) = (if (near(s, "well", q)) 1.08 else 1.0) * (if (near(s, "bazaar", q)) 1.15 else 1.0)
 
     fun routeOf(s: State, t: Trip): Route? {
         if (t.from.isEmpty() || t.to.isEmpty() || t.from == t.to) return null

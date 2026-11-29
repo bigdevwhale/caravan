@@ -6,6 +6,7 @@ import app.caravan.data.State
 import app.caravan.data.json
 import app.caravan.data.stateOf
 import app.caravan.domain.Goods
+import app.caravan.domain.Guild
 import app.caravan.domain.Kind
 import app.caravan.domain.Market
 import app.caravan.domain.Orders
@@ -20,6 +21,49 @@ class EconomyTest {
     private val forge = Quarter("2", "Кузни", "Forges", 55.78, 37.66, Kind.FORGE, Kind.GATE, visits = 5, firstDay = 1)
     private val bazaar = Quarter("3", "Базар", "Bazaar", 55.74, 37.62, Kind.BAZAAR, Kind.OLD, visits = 1, firstDay = 1)
     private val s = State(quarters = listOf(garden, forge, bazaar).associateBy { it.id }, day = 102)
+
+    @Test fun ranksAbovePrinceBringPrivileges() {
+        assertEquals("Торговый князь", Guild.rank(4535).ru)
+        assertEquals(7000, Guild.next(4535)?.at)
+        val base = Market.capacity(s)
+        assertEquals(base + 2, Market.capacity(s.copy(renown = 7000)))
+        assertEquals(base + 5, Market.capacity(s.copy(renown = 32000)))
+        val lot = Lot(1, "honey", garden.id, 17, 0)
+        assertTrue(Market.price(lot, forge, s.copy(renown = 50000), 102) > Market.price(lot, forge, s, 102))
+        assertTrue(Market.rumours(s.copy(renown = 20000), 102).size >= Market.rumours(s, 102).size)
+        assertEquals(null, Guild.next(50000))
+    }
+
+    @Test fun greatRoadsPayEveryTrip() {
+        val r = app.caravan.data.Route("1", "2", trips = 59)
+        assertEquals(0, Guild.tripRenown(r))
+        assertEquals("Царский тракт", Guild.levels[Guild.level(r.copy(trips = 60))].ru)
+        assertEquals(10, Guild.tripGold(r.copy(trips = 60)))
+        assertEquals(15, Guild.tripRenown(r.copy(trips = 100)))
+    }
+
+    @Test fun greatRoadBuildingsWork() {
+        val r = app.caravan.data.Route("1", "2", trips = 100, built = setOf("arch", "changer", "bazaar", "observatory"))
+        assertEquals(15 + 30, Guild.tripRenown(r))
+        assertEquals(25 + 20, Guild.tripGold(r))
+        val built = s.copy(routes = mapOf(r.key to r))
+        assertEquals(Market.capacity(s) + 4, Market.capacity(built))
+        val lot = Lot(1, "honey", garden.id, 17, 0)
+        assertTrue(Market.price(lot, forge, built, 102) > Market.price(lot, forge, s, 102))
+    }
+
+    @Test fun swornFriendsSellDearer() {
+        val m = app.caravan.domain.Merchants.byId["garden"]!!
+        assertEquals(8, m.chain.size)
+        app.caravan.domain.Merchants.all.forEach { assertEquals(it.id, 4, it.trials.size) }
+        val friend = s.copy(mStep = mapOf("garden" to 4))
+        val sworn = s.copy(mStep = mapOf("garden" to 8))
+        assertTrue(app.caravan.domain.Merchants.friend(s.copy(mStep = mapOf("garden" to 4)), m))
+        assertEquals(m.trials[0], app.caravan.domain.Merchants.current(friend, m))
+        assertEquals(null, app.caravan.domain.Merchants.current(sworn, m))
+        val lot = Lot(1, "honey", garden.id, 17, 0)
+        assertTrue(Market.price(lot, forge, sworn, 102) > Market.price(lot, forge, friend, 102))
+    }
 
     @Test fun honeySellsDearerInForgesThanAtHome() {
         val lot = Lot(1, "honey", garden.id, 17, 0)

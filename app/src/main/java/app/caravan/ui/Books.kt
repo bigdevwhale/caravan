@@ -142,6 +142,13 @@ fun GuildScreen(s: State, open: (Over) -> Unit) {
                         Text(next?.let { tr("до звания «${it.ru}» – ${fmt(it.at - s.renown)}", "${fmt(it.at - s.renown)} to «${it.en}»") } ?: tr("Высшее звание гильдии", "The guild's highest rank"), style = T.small)
                     }
                 }
+                // the ranks above the prince bring something: what the next one gives, and what is already held
+                next?.takeIf { it.gift > 0 }?.let { n ->
+                    Text(tr("Звание даст: ${fmt(n.gift)} монет и ${n.perkRu}", "The rank brings: ${fmt(n.gift)} coins and ${n.perkEn}"), style = T.tiny.copy(color = C.mute), modifier = Modifier.padding(top = 4.dp))
+                }
+                Guild.ranks.filter { it.gift > 0 && s.renown >= it.at }.takeIf { it.isNotEmpty() }?.let { held ->
+                    Text(tr("Привилегии: ", "Privileges: ") + held.joinToString("; ") { it.perk }, style = T.tiny.copy(color = C.ok), modifier = Modifier.padding(top = 4.dp))
+                }
                 Spacer(Modifier.height(8.dp))
                 Meter(next?.let { (s.renown - rank.at).toFloat() / (it.at - rank.at) } ?: 1f)
                 Spacer(Modifier.height(6.dp))
@@ -161,7 +168,9 @@ fun GuildScreen(s: State, open: (Over) -> Unit) {
                 Column(Modifier.weight(1f).framed().clickable { open(Over.Merchants) }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Pic("mer_bazaar", Modifier.size(48.dp))
                     Text(tr("Купцы", "Merchants"), style = T.h3)
-                    Text(tr("друзей: ", "friends: ") + app.caravan.domain.Merchants.all.count { app.caravan.domain.Merchants.friend(s, it) } + "/8", style = T.tiny)
+                    val sworn = app.caravan.domain.Merchants.all.count { app.caravan.domain.Merchants.sworn(s, it) }
+                    Text(tr("друзей: ", "friends: ") + app.caravan.domain.Merchants.all.count { app.caravan.domain.Merchants.friend(s, it) } + "/8" +
+                        if (sworn > 0) tr(" · побратимов: $sworn", " · sworn: $sworn") else "", style = T.tiny)
                 }
                 // the residents' long errands (#16)
                 if (s.folk.isNotEmpty()) Column(Modifier.weight(1f).framed().clickable { open(Over.FolkList) }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -200,8 +209,10 @@ private fun RouteRow(s: State, r: Route, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text("${s.quarters[r.a]?.name} – ${s.quarters[r.b]?.name}", style = T.bodyB, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(Guild.levels[lv].title + tr(" · поездок ${r.trips}", " · ${r.trips} trips"), style = T.small)
+            // a well-built great road: its buildings get a line of their own, so the level stays on one line
+            if (r.built.size > 3) Row(Modifier.padding(top = 2.dp)) { r.built.forEach { Pic(Guild.byId[it]?.pic ?: "", Modifier.size(24.dp)) } }
         }
-        r.built.forEach { Pic(Guild.byId[it]?.pic ?: "", Modifier.size(26.dp)) }
+        if (r.built.size <= 3) r.built.forEach { Pic(Guild.byId[it]?.pic ?: "", Modifier.size(26.dp)) }
     }
 }
 
@@ -219,6 +230,10 @@ fun RouteSheet(s: State, key: String, onDismiss: () -> Unit) {
             Meter((r.trips - Guild.levels[lv].at).toFloat() / (n.at - Guild.levels[lv].at))
             Text(tr("до «${n.ru}» – ещё ${n.at - r.trips} поездок", "${n.at - r.trips} more trips to «${n.en}»"), style = T.tiny)
         }
+        // past the silk road every trip pays by itself
+        if (Guild.tripRenown(r) > 0) Text(tr("Каждая поездка: +${Guild.tripRenown(r)} славы и +${Guild.tripGold(r)} монет", "Every trip: +${Guild.tripRenown(r)} renown and +${Guild.tripGold(r)} coins"), style = T.tiny.copy(color = C.ok))
+        else if (lv >= 3) Text(tr("На «Царском тракте» (60 поездок) и «Легендарном пути» (100) каждая поездка приносит славу и монеты.",
+            "On a «Royal road» (60 trips) and a «Legendary way» (100) every trip brings renown and coins."), style = T.tiny)
         Ornament()
         Guild.buildings.forEach { b ->
             val has = b.id in r.built

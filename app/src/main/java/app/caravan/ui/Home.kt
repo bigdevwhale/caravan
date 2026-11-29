@@ -73,7 +73,7 @@ fun Home(s: State, open: (Over) -> Unit) {
             // the quarter's merchant stands by the gate
             q?.kind?.let { k -> app.caravan.domain.Merchants.byId[k.id] }?.let { m ->
                 val ready = app.caravan.domain.Merchants.ready(s, m)
-                val fresh = s.mSince[m.id] == null && !app.caravan.domain.Merchants.friend(s, m)
+                val fresh = s.mSince[m.id] == null && !app.caravan.domain.Merchants.sworn(s, m)
                 Box(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 8.dp).tap { open(Over.Merchant(m.id)) }) {
                     Pic(m.pic, Modifier.size(150.dp))
                     if (ready || fresh) Text(if (ready) "!" else "…", style = T.title.copy(color = C.accInk),

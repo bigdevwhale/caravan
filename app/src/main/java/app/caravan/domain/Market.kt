@@ -35,7 +35,7 @@ object Market {
     val packSizes = listOf(6, 9, 12, 16, 20, 25)
     val packPrices = listOf(0, 250, 700, 1600, 3000, 5000)
 
-    fun capacity(s: State) = packSizes[s.packLevel.coerceIn(0, packSizes.lastIndex)] + Guild.extraSlots(s) + House.slots(s)
+    fun capacity(s: State) = packSizes[s.packLevel.coerceIn(0, packSizes.lastIndex)] + Guild.extraSlots(s) + House.slots(s) + Guild.slots(s)
 
     private fun noise(day: Long, q: String, g: String) = 0.9 + Rand(hash("$day:$q:$g")).next() * 0.2
 
@@ -92,7 +92,7 @@ object Market {
         f += when { q.visits <= 1 -> 0.3; q.visits <= 4 -> 0.15; else -> 0.0 }
         if (rumours(s, day).any { it.quarter.id == q.id && it.good.id == g.id }) f += 1.0
         if (fairAt(s, day)?.id == q.id) f += 0.3
-        f *= Guild.priceBonus(s, q.id) * House.sale(s) * Curios.saleBonus(s, g) * Events.of(day).sell(g, q) * Risk.freshness(lot)
+        f *= Guild.priceBonus(s, q.id) * House.sale(s) * Guild.sale(s) * Curios.saleBonus(s, g) * (if (Merchants.swornOf(s, g.kind)) 1.10 else 1.0) * Events.of(day).sell(g, q) * Risk.freshness(lot)
         val sold = s.traded["s:${q.id}:${g.id}"] ?: 0
         f *= Math.pow(0.88, sold.toDouble())
         return (g.base * f * noise(day, q.id, g.id)).roundToInt().coerceAtLeast(1)
@@ -107,7 +107,7 @@ object Market {
         val known = s.quarters.values.filter { it.known && !hidden(s, it.id) }.sortedBy { it.id }
         if (known.size < 2) return emptyList()
         val r = Rand(hash("rumour:$day"))
-        val n = 2 + Guild.inns(s) + House.rumours(s)
+        val n = 2 + Guild.inns(s) + House.rumours(s) + Guild.rumours(s)
         val goods = Goods.all.filter { !it.rare }
         return (0 until n).map { known[r.int(known.size)] to goods[r.int(goods.size)] }
             .filter { (q, g) -> g.kind != q.kind }.distinctBy { it.first.id }.map { Rumour(it.first, it.second) }
