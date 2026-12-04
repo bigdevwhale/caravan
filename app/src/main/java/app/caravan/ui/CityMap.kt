@@ -120,6 +120,8 @@ fun CityMap(s: State, open: (Over) -> Unit) {
             }
         }
         HelpBtn(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp))
+        // the pack, from the map too (#19): what's carried and what it fetches, without going round by the market
+        Pill("ic_bundle", "${s.pack.size}/${app.caravan.domain.Market.capacity(s)}", Modifier.align(Alignment.BottomStart).padding(16.dp)) { open(Over.Pack) }
         // «where am I»: back to the phone's position, or to the current quarter while it's unknown
         Box(Modifier.align(Alignment.BottomEnd).padding(16.dp).size(54.dp).clip(androidx.compose.foundation.shape.CircleShape)
             .background(C.paper).border(1.5.dp, C.gold, androidx.compose.foundation.shape.CircleShape)

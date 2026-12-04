@@ -56,6 +56,8 @@ data class Trip(
     /** Where the way was first found: by metro, the entrance station. */
     val firstLat: Double = 0.0,
     val firstLon: Double = 0.0,
+    /** Put on pause at a transfer (#18), 0 while it runs: it neither ends by itself nor counts the way meanwhile. */
+    val paused: Long = 0,
 ) {
     val from get() = quarters.firstOrNull().orEmpty()
     val to get() = quarters.lastOrNull().orEmpty()
@@ -153,12 +155,12 @@ fun dealOf(o: JSONObject) = Deal(o.str("good"), o.str("quarter"), o.optInt("pric
 fun Trip.json(): JSONObject = JSONObject().put("start", start).put("end", end).put("ride", ride).put("meters", meters)
     .put("quarters", JSONArray(quarters)).put("fresh", JSONArray(fresh)).put("jamSec", jamSec).put("jamWait", jamWait).put("night", night).put("underground", underground)
     .put("renown", renown).put("find", find).put("curio", curio).put("broken", JSONArray(broken)).put("weather", weather).put("outside", outside)
-    .put("lastLat", lastLat).put("lastLon", lastLon).put("lastAt", lastAt).put("firstLat", firstLat).put("firstLon", firstLon)
+    .put("lastLat", lastLat).put("lastLon", lastLon).put("lastAt", lastAt).put("firstLat", firstLat).put("firstLon", firstLon).put("paused", paused)
 
 fun tripOf(o: JSONObject) = Trip(o.getLong("start"), o.optLong("end"), o.optString("ride", "car"), o.optDouble("meters", 0.0),
     o.optJSONArray("quarters").strings(), o.optJSONArray("fresh").strings(), o.optInt("jamSec"), o.optInt("jamWait"), o.optBoolean("night"), o.optInt("underground"),
     o.optInt("renown"), o.str("find"), o.str("curio"), o.optJSONArray("broken").strings(), o.str("weather"), o.optBoolean("outside"), o.optDouble("lastLat", 0.0), o.optDouble("lastLon", 0.0), o.optLong("lastAt"),
-    o.optDouble("firstLat", 0.0), o.optDouble("firstLon", 0.0))
+    o.optDouble("firstLat", 0.0), o.optDouble("firstLon", 0.0), o.optLong("paused"))
 
 fun Errand.json() = JSONObject().put("quarter", quarter).put("who", who).put("step", step).put("since", since).put("target", target).put("arrived", arrived)
 fun errandOf(o: JSONObject) = Errand(o.str("quarter"), o.optInt("who"), o.optInt("step"), o.optLong("since"), o.str("target"), o.optBoolean("arrived"))

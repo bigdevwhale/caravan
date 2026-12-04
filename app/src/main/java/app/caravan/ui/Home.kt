@@ -1,5 +1,6 @@
 package app.caravan.ui
 
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -120,8 +121,21 @@ fun Home(s: State, open: (Over) -> Unit) {
                     }
                     Text(tr("GPS спит до выхода, батарейка отдыхает. На выходе нажмите «Приехали» – здесь или в уведомлении.",
                         "The GPS sleeps till the exit and the battery rests. Out there tap «Arrived» – here or in the notification."), style = T.small)
-                } else Text(if (ride.driver) tr("Пока едете, экран отдыхает. Остановитесь – и рынок откроется.", "While you drive the screen rests. Stop and the market opens.")
-                else tr("Пассажиром можно торговать прямо в пути.", "As a passenger you can trade on the way."), style = T.small)
+                } else if (trip.paused > 0) {
+                    // a transfer (#18): the ride waits
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("Пауза: поездка ждёт и не закончится сама. Путь не считается, пока не продолжите.", "Paused: the ride waits and won't end by itself. The way isn't counted till you go on."),
+                            style = T.small, modifier = Modifier.weight(1f))
+                        Ghost(tr("Дальше", "Go on"), color = C.acc) { c.scope.launch { c.game.pauseTrip(false) } }
+                    }
+                } else {
+                    Text(if (ride.driver) tr("Пока едете, экран отдыхает. Остановитесь – и рынок откроется.", "While you drive the screen rests. Stop and the market opens.")
+                    else tr("Пассажиром можно торговать прямо в пути.", "As a passenger you can trade on the way."), style = T.small)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("Долгая пересадка? Поставьте на паузу, чтобы поездка не закончилась сама.", "A long transfer? Pause so the ride doesn't end by itself."), style = T.tiny, modifier = Modifier.weight(1f))
+                        Ghost(tr("Пауза", "Pause"), color = C.acc) { c.scope.launch { c.game.pauseTrip(true) } }
+                    }
+                }
             } else if (!app.caravan.domain.Tutorial.finished(s)) {
                 FirstSteps(s)
             } else {

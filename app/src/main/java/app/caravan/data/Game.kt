@@ -318,6 +318,8 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             ensureKnown()
             return
         }
+        // on pause at a transfer (#18): the way isn't counted till the ride goes on
+        if (trip.paused > 0) return
         if (f.accuracy > 60 && !f.simulated) return
         var meters = 0.0
         var underground = 0
@@ -347,17 +349,30 @@ class Game(private val app: Context, val scope: CoroutineScope) {
                 underground = t.underground + underground,
                 night = t.night || hour >= minOf(House.nightFrom(st), if (Events.of().id == "stars") 19 else 21) || hour < 5,
                 lastLat = if (moved) f.lat else t.lastLat, lastLon = if (moved) f.lon else t.lastLon, lastAt = if (moved) f.time else t.lastAt,
-                firstLat = if (t.lastAt == 0L) f.lat else t.firstLat, firstLon = if (t.lastAt == 0L) f.lon else t.firstLon,
+                firstLat = if (t.lastAt == 0L && t.firstLat == 0.0) f.lat else t.firstLat, firstLon = if (t.lastAt == 0L && t.firstLat == 0.0) f.lon else t.firstLon,
             ))
         }
         if (q != null && (trip.quarters.lastOrNull() != q.id)) enter(q.id, now.trip)
     }
 
     private val JAM_MAX = 20 * 60
+    private val PAUSE_MAX = 3 * 3600_000L
+
+    /**
+     * A transfer or a long wait (#18): the ride holds – it doesn't end by itself and the way isn't counted – till it
+     * goes on. Going on, the way starts again from the next position, so the walk between stops isn't a jump.
+     */
+    suspend fun pauseTrip(on: Boolean) {
+        val now = System.currentTimeMillis()
+        edit { s -> s.trip?.let { t -> s.copy(trip = if (on) t.copy(paused = now, jamWait = 0) else t.copy(paused = 0, lastAt = 0, lastLat = 0.0, lastLon = 0.0)) } ?: s }
+        if (!on) live.value = live.value.copy(stirAt = now)
+    }
 
     /** True when a trip has stood still long enough to be over by itself. */
     fun idle(nowMs: Long = System.currentTimeMillis()): Boolean {
         val t = now.trip ?: return false
+        // a pause holds the ride (#18), but one forgotten for hours ends it
+        if (t.paused > 0) return nowMs - t.paused > PAUSE_MAX
         val l = live.value
         return Idle.over(nowMs, t.start, t.lastAt, l.stirAt, l.heardAt, Ride.of(t.ride) == Ride.METRO)
     }

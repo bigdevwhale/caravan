@@ -6,6 +6,17 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.5.0] - 2026-12-04
+
+### Added
+- **A pause on the way (#18):** at a long transfer the ride can be put on pause – on the gates screen or from the notification. Paused, it doesn't end by itself and the way isn't counted; going on, it picks up from where you are, without a jump. A pause forgotten for three hours ends the ride.
+- **The pack from the map (#19):** the map has the pack's badge too, so what you carry and what it fetches can be seen without going round by the market.
+
+<!-- tg
+Поездку можно поставить на паузу на долгой пересадке – она не закончится сама, кнопка есть и в уведомлении
+Вьюк теперь открывается прямо с карты – значок внизу слева
+-->
+
 ## [1.4.0] - 2026-11-29
 
 ### Added

@@ -53,6 +53,10 @@ class TripService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val c = container
+        if (intent?.action == ACTION_PAUSE) {
+            scope.launch { c.game.now.trip?.let { c.game.pauseTrip(it.paused == 0L) }; refresh() }
+            return START_STICKY
+        }
         if (intent?.action == ACTION_STOP) {
             val t = c.game.now.trip
             if (t == null || Ride.of(t.ride) != Ride.METRO || !holding) {
@@ -136,6 +140,7 @@ class TripService : Service() {
 
     companion object {
         private const val ACTION_STOP = "app.caravan.STOP_TRIP"
+        private const val ACTION_PAUSE = "app.caravan.PAUSE_TRIP"
         const val ID = 7
         const val CHANNEL = "trip"
 
@@ -155,11 +160,16 @@ class TripService : Service() {
                 lost -> tr("Не нашёл, где вы вышли. Откройте и выберите станцию", "Couldn't find where you came out. Open and pick the station")
                 metro && t.lastAt == 0L -> tr("Не нашёл вход. Откройте и выберите станцию", "Couldn't find the entrance. Open and pick the station")
                 metro -> tr("GPS спит до выхода. На выходе – «Приехали»", "The GPS sleeps till the exit. Out there – «Arrived»")
+                t.paused > 0 -> tr("Пауза: ${fmt1(t.km)} км ждут продолжения", "Paused: ${fmt1(t.km)} km wait to go on")
                 else -> tr("${fmt1(t.km)} км · кварталов: ${t.quarters.distinct().size}", "${fmt1(t.km)} km · quarters: ${t.quarters.distinct().size}")
             }
             val title = if (metro) g.metroStart()?.let { tr("Гномьи ходы · от «${it.ru}»", "Dwarf tunnels · from ${it.en}") } ?: tr("Гномьи ходы", "Dwarf tunnels")
                 else q?.let { tr("Караван в пути · ${it.ru}", "The caravan is on its way · ${it.en}") } ?: tr("Караван в пути", "The caravan is on its way")
-            return base(c).setContentTitle(title).setContentText(text).build()
+            val b = base(c)
+            // a transfer (#18): hold the ride from the notification, screen off
+            if (t != null && !metro) b.addAction(0, if (t.paused > 0) tr("Дальше", "Go on") else tr("Пауза", "Pause"),
+                PendingIntent.getService(c, 2, Intent(c, TripService::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE))
+            return b.setContentTitle(title).setContentText(text).build()
         }
 
         private fun seekNote(c: Context): Notification =
