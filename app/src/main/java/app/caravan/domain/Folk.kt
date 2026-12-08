@@ -182,6 +182,15 @@ object Folk {
         }
     }
 
+    /** The taken request this bale would do for, if any (#20): the market and the steward keep it for the resident. */
+    fun waitsFor(s: State, lot: app.caravan.data.Lot): Errand? = s.folk.firstOrNull { e ->
+        e.since > 0 && !done(e) && when (val a = step(e)?.ask) {
+            is Ask.Bring -> lot.good == a.good
+            is Ask.Far -> fitting(s, e).any { it.id == lot.id }
+            else -> false
+        }
+    }
+
     /** (done so far, needed) for a taken request. */
     fun progress(s: State, e: Errand): Pair<Int, Int> = when (val a = step(e)?.ask) {
         Ask.Letter -> (if (e.arrived) 1 else 0) to 1

@@ -6,6 +6,16 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.5.1] - 2026-12-08
+
+### Fixed
+- **A resident's goods sold by mistake (#20):** a request counts the bales in the pack, so goods brought for a resident and sold at their market were lost to them. Now such a bale says who is waiting for it, comes first in the market, and in the resident's quarter has «Give» in place of the price (it can still be sold). The steward no longer sells on the way what a resident is waiting for.
+
+<!-- tg
+Товар, который ждёт житель, больше не уходит на рынок по ошибке: на нём написано, кто его ждёт
+В квартале жителя вместо цены теперь кнопка «Отдать», а управляющий не продаёт такой товар по дороге
+-->
+
 ## [1.5.0] - 2026-12-04
 
 ### Added

@@ -139,20 +139,33 @@ fun MarketSheet(s: State, onDismiss: () -> Unit) {
             }
             1 -> {
                 if (s.pack.isEmpty()) Text(tr("Вьюк пуст. Купите товар в одном квартале и увезите в другой.", "The pack is empty. Buy in one quarter and carry it to another."), style = T.body)
-                s.pack.sortedByDescending { Market.price(it, q, s) - it.paid }.forEach { lot ->
+                s.pack.sortedByDescending { Market.price(it, q, s) - it.paid + if (app.caravan.domain.Folk.waitsFor(s, it) != null) 1_000_000 else 0 }.forEach { lot ->
                     val g = Goods[lot.good]
                     val p = Market.price(lot, q, s)
                     val from = s.quarters[lot.origin]
                     val gain = p - lot.paid
                     val k = contractFor(s, lot.good)
                     val here = k != null && k.where == q.kind
-                    GoodRow(g.pic, g.name, (k?.let { if (here) tr("📜 сдаётся здесь по контракту · ", "📜 counts for a contract here · ") else tr("📜 контракт: везти в «${it.where.ru}» · ", "📜 contract: take to «${it.where.en}» · ") } ?: "") +
+                    // a resident waiting for this bale (#20): their name on it, and here, in their quarter, «Give» in place of «Sell»
+                    val e = app.caravan.domain.Folk.waitsFor(s, lot)
+                    val who = e?.let { app.caravan.domain.Folk.of(it) }
+                    val give = e != null && e.quarter == q.id && app.caravan.domain.Folk.ready(s, e)
+                    val wait = who?.let { r ->
+                        if (e.quarter == q.id) tr("🧺 ждёт ${r.ru} – прямо в этом квартале · ", "🧺 ${r.en} is waiting for it – right in this quarter · ")
+                        else tr("🧺 ждёт ${r.ru} в «${s.quarters[e.quarter]?.ru}» · ", "🧺 ${r.en} is waiting for it in «${s.quarters[e.quarter]?.en}» · ")
+                    }.orEmpty()
+                    GoodRow(g.pic, g.name, wait + (k?.let { if (here) tr("📜 сдаётся здесь по контракту · ", "📜 counts for a contract here · ") else tr("📜 контракт: везти в «${it.where.ru}» · ", "📜 contract: take to «${it.where.en}» · ") } ?: "") +
                         (from?.let { tr("из ${it.ru}", "from ${it.en}") } ?: "") + " · " +
                         (if (lot.paid == 0) tr("находка", "a find") else tr("куплено за ${lot.paid}", "bought for ${lot.paid}")) + riskTag(lot),
-                        if (k != null) Modifier.contracted() else Modifier, lines = 3) {
+                        if (k != null || e != null) Modifier.contracted() else Modifier, lines = 3) {
                         Column(horizontalAlignment = Alignment.End) {
-                            Btn(fmt(p), small = true, color = if (gain > 0) C.acc else C.mute) { scope.launch { c.game.sell(q.id, lot.id) } }
-                            Text((if (gain >= 0) "+" else "") + fmt(gain), style = T.tiny.copy(color = if (gain > 0) C.ok else C.bad))
+                            if (give) {
+                                Btn(tr("Отдать", "Give"), small = true, color = C.gold) { scope.launch { c.game.claimErrand(q.id) } }
+                                Text(tr("или ${fmt(p)}", "or ${fmt(p)}"), style = T.tiny.copy(color = C.mute), modifier = Modifier.clickable { scope.launch { c.game.sell(q.id, lot.id) } })
+                            } else {
+                                Btn(fmt(p), small = true, color = if (gain > 0) C.acc else C.mute) { scope.launch { c.game.sell(q.id, lot.id) } }
+                                Text((if (gain >= 0) "+" else "") + fmt(gain), style = T.tiny.copy(color = if (gain > 0) C.ok else C.bad))
+                            }
                         }
                     }
                 }

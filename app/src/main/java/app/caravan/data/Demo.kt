@@ -32,7 +32,10 @@ object Demo {
             quarters = s.quarters.mapValues { (_, q) -> if (q.firstDay > 0) q.copy(firstDay = q.firstDay + days) else q },
             orders = s.orders.map { k -> (k.substringBefore(':').toLong() + days).toString() + ":" + k.substringAfter(':') }.toSet(),
         )
-        g.edit { moved.copy(day = it.day) }
+        // the embroiderer lives where the cart stands and waits for the fairy dust in the pack (#20)
+        val shirin = app.caravan.domain.Folk.all.indexOfFirst { it.en == "Shirin" }
+        val folk = moved.folk.ifEmpty { listOf(Errand(moved.here, shirin, step = 2, since = System.currentTimeMillis() - 86_400_000L)) }
+        g.edit { moved.copy(day = it.day, folk = folk) }
         // the cart stands at the gate of the quarter the demo is in
         moved.quarters[moved.here]?.let { q -> g.live.value = g.live.value.copy(fix = Fix(q.lat - 0.002, q.lon + 0.003, 8f, System.currentTimeMillis())) }
     }

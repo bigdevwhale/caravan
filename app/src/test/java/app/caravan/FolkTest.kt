@@ -72,4 +72,17 @@ class FolkTest {
         assertTrue("$before → $after", after > before)
         assertEquals(1.0, Curios.saleBonus(s, Goods["iron"]), 0.0)
     }
+
+    @Test fun aWaitedBaleIsKnownAndGivenNotLost() {
+        // #20: the market names the resident waiting for a bale, and «Give» hands it over in their quarter
+        val who = Folk.all.indexOfFirst { (it.steps[2].ask as? Folk.Ask.Bring)?.good == "dust" }
+        val e = Errand("1", who, step = 2, since = 1)
+        val dust = Lot(1, "dust", "2", 90, 0)
+        val t = s.copy(folk = listOf(e), pack = listOf(dust, Lot(2, "tea", "2", 10, 0)))
+        assertEquals(e, Folk.waitsFor(t, dust))
+        assertEquals(null, Folk.waitsFor(t, t.pack[1]))
+        assertTrue(Folk.ready(t, e))
+        // not taken yet: nobody is waiting
+        assertEquals(null, Folk.waitsFor(t.copy(folk = listOf(e.copy(since = 0))), dust))
+    }
 }

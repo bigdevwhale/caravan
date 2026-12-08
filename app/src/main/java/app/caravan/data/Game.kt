@@ -461,7 +461,8 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             var pack = s.pack
             var gold = s.gold
             var traded = s.traded
-            for (lot in s.pack.filter { it.auto }) {
+            // …but not what a resident is waiting for (#20)
+            for (lot in s.pack.filter { it.auto && Folk.waitsFor(s, it) == null }) {
                 val best = passed.filter { it.id != lot.origin }.maxByOrNull { Market.price(lot, it, s.copy(traded = traded)) } ?: continue
                 val p = Market.price(lot, best, s.copy(traded = traded))
                 if (p <= lot.paid) continue
